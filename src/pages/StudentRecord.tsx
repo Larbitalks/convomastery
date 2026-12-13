@@ -13,6 +13,7 @@ import { config } from '../lib/config'
 import { ShowMore } from '../components/ShowMore'
 import { PerformanceCard } from '../components/Performance'
 import { StudentExams } from '../components/StudentExams'
+import { AttentionMeter } from '../components/Attention'
 import { Crown, TrophyShelf } from '../components/MonthStar'
 import { crownedIds, withStarBonus } from '../lib/monthStar'
 import { Avatar, AvatarPicker } from '../components/Avatar'
@@ -399,7 +400,7 @@ function ClassHistory({ studentId, sessions, lessons, onChange }: { studentId: s
                       <span className="text-inksoft">{mins} min</span>
                     </span>
                   </span>
-                  <BehaviourBar marks={x.behaviour} />
+                  {typeof x.attention === 'number' ? <AttentionMeter value={x.attention} /> : <BehaviourBar marks={x.behaviour} />}
                 </button>
                 {isOpen && (
                   <div className="mt-3 grid gap-1 text-[15px]">

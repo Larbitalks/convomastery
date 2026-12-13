@@ -205,10 +205,12 @@ export interface ClassSession {
   /** Did the student review the previous lesson? null = not checked */
   review: Review | null
   behaviour: BehaviourMark[]
+  /** How much attention the student paid, 0 to 100 percent. null = not rated */
+  attention?: number | null
   covered: string; newWords: string; corrections: string; notes: string
   noteId: string | null; createdAt: string
 }
-export type SessionPatch = Partial<Pick<ClassSession, 'date' | 'endedAt' | 'attendance' | 'review' | 'lessonTitle' | 'lessonId' | 'behaviour' | 'covered' | 'newWords' | 'corrections' | 'notes' | 'noteId'>>
+export type SessionPatch = Partial<Pick<ClassSession, 'date' | 'endedAt' | 'attendance' | 'review' | 'lessonTitle' | 'lessonId' | 'behaviour' | 'attention' | 'covered' | 'newWords' | 'corrections' | 'notes' | 'noteId'>>
 export interface StudentNote { id: string; studentId: string; date: string; body: string; createdAt: string; shared: boolean }
 
 /** What a student or parent sees on their progress page */
@@ -241,6 +243,8 @@ export interface StudentProgress {
     date: string; attendance: Attendance; behaviour: { label: string; color: string; count: number }[]
     /** For the overall score (up to 16 classes are sent: 8 shown, 8 more for the trend) */
     review?: Review | null; points?: number; positive?: number; negative?: number
+    /** Attention slider, 0 to 100 (newer classes) */
+    attention?: number | null
     lesson?: string | null; minutes?: number
   }[] | null
 }

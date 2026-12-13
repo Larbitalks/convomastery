@@ -65,7 +65,7 @@ export function PerformanceCard({ perf, name, title = 'Overall performance' }: {
       {how && (
         <div className="mt-2 grid gap-1.5 text-[14px] text-inksoft">
           <p>The score uses the last {WINDOW} classes and the homework and exams in that time.</p>
-          <p><strong className="text-ink">Behaviour:</strong> positive clicks out of all positive and negative clicks. Neutral clicks don't count. Set each button's type under Edit buttons in a class.</p>
+          <p><strong className="text-ink">Attention:</strong> the average of the attention slider in each class. Older classes rated with behaviour buttons count positive clicks out of all positive and negative clicks.</p>
           <p><strong className="text-ink">Homework:</strong> done 100, late 50, missing 0. Homework not marked yet isn't counted.</p>
           <p><strong className="text-ink">Attendance:</strong> present 100, late 50, absent 0.</p>
           <p><strong className="text-ink">Awards:</strong> points given during classes. {POINTS_FOR_FULL} points a class is full marks.</p>

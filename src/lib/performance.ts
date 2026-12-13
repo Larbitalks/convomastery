@@ -8,6 +8,8 @@ export interface ScoreClass {
   /** How many behaviour clicks of each type */
   positive: number
   negative: number
+  /** Attention slider, 0 to 100; when set it is the class's behaviour score */
+  attention?: number | null
   /** Award points given during the class */
   points: number
 }
@@ -30,7 +32,7 @@ export const WINDOW = 8
 /** About this many award points in a class counts as full marks */
 export const POINTS_FOR_FULL = 5
 export const WEIGHTS: Record<PartKey, number> = { behaviour: 25, homework: 15, attendance: 15, awards: 15, review: 10, exams: 20 }
-const LABELS: Record<PartKey, string> = { behaviour: 'Behaviour', homework: 'Homework', attendance: 'Attendance', awards: 'Awards', review: 'Review', exams: 'Exams' }
+const LABELS: Record<PartKey, string> = { behaviour: 'Attention', homework: 'Homework', attendance: 'Attendance', awards: 'Awards', review: 'Review', exams: 'Exams' }
 
 export function bandOf(score: number): Band {
   if (score >= 80) return { label: 'Excellent', color: '#46725D' }
@@ -61,8 +63,14 @@ function partsFor(classes: ScoreClass[], homework: ScoreHomework[], exams: Score
   const examW = exams.reduce((t, e) => t + ew(e.type), 0)
   const examAvg = examW ? exams.reduce((t, e) => t + (e.score / e.outOf) * 100 * ew(e.type), 0) / examW : null
 
+  // Each class: the attention slider if it was used, else the share of positive behaviour clicks (older classes)
+  const behaviourScores = classes.map((c) => c.attention ?? (c.positive + c.negative ? (c.positive / (c.positive + c.negative)) * 100 : null)).filter((v): v is number => v !== null)
+  const rated = classes.filter((c) => c.attention !== null && c.attention !== undefined)
+  const behaviourText = !behaviourScores.length ? 'Attention not rated yet'
+    : rated.length === behaviourScores.length ? `Average attention ${Math.round(avg(rated.map((c) => c.attention!))!)}%`
+    : rated.length ? `Attention in ${rated.length} classes, behaviour clicks in ${behaviourScores.length - rated.length}` : `${pos} positive, ${neg} negative`
   const values: Record<PartKey, [number | null, string]> = {
-    behaviour: [pos + neg ? (pos / (pos + neg)) * 100 : null, pos + neg ? `${pos} positive, ${neg} negative` : 'No behaviour marked'],
+    behaviour: [avg(behaviourScores), behaviourText],
     homework: [avg(checked.map((h) => HW[h.status]!)), checked.length ? `${checked.filter((h) => h.status === 'done').length} of ${checked.length} done on time` : 'No homework checked'],
     attendance: [avg(classes.map((c) => ATT[c.attendance])), classes.length ? `${classes.filter((c) => c.attendance === 'present').length} of ${classes.length} on time` : 'No classes yet'],
     awards: [attended.length ? Math.min(100, (pts / attended.length / POINTS_FOR_FULL) * 100) : null, attended.length ? (() => { const n = Math.round((pts / attended.length) * 10) / 10; return `${n} ${n === 1 ? 'point' : 'points'} a class` })() : 'No classes yet'],
@@ -112,6 +120,7 @@ export function toScoreClasses(sessions: ClassSession[], awards: Award[], option
       date: s.date, attendance: s.attendance, review: s.review ?? null,
       positive: types.filter((t) => t === 'positive').length,
       negative: types.filter((t) => t === 'negative').length,
+      attention: s.attention ?? null,
       points: awards.filter((a) => a.studentId === s.studentId && a.createdAt >= s.startedAt && a.createdAt <= s.endedAt!).reduce((t, a) => t + a.points, 0),
     }
   })

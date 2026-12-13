@@ -17,6 +17,7 @@ import { DiscoveryReveal } from '../components/Discoveries'
 import { ExpeditionReveal, eventsOf, type ExpeditionEvent } from '../components/Expedition'
 import { expeditionOf, MILESTONES } from '../lib/expedition'
 import { Avatar } from '../components/Avatar'
+import { AttentionMeter, AttentionSlider } from '../components/Attention'
 import { playAward, playUndo, setSoundsOn, soundsOn } from '../lib/sounds'
 import { AwardIcon } from '../components/AwardIcon'
 
@@ -205,7 +206,7 @@ export default function ClassSessionPage() {
               if (cur.attendance !== 'absent') {
                 if (!(cur.lessonTitle || lessons.find((l) => l.id === cur.lessonId))) missing.push({ id: 'cs-lesson', label: 'Type the lesson title' })
                 if (previous && !cur.review) missing.push({ id: 'cs-review', label: `Check if ${student.name} reviewed last lesson` })
-                if (!(cur.behaviour ?? []).length) missing.push({ id: 'cs-behaviour', label: `Rate ${student.name}'s behaviour` })
+                if (cur.attention === null || cur.attention === undefined) missing.push({ id: 'cs-behaviour', label: `Rate ${student.name}'s attention` })
                 if (!awardsGiven.length) missing.push({ id: 'cs-awards', label: 'Give awards' })
               }
               if (missing.length) setChecklist(missing); else setEnding(true)
@@ -237,33 +238,9 @@ export default function ClassSessionPage() {
             </section>
 
             <section id="cs-behaviour" className="scroll-mt-28">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xl font-extrabold">Behaviour</h2>
-                <div className="flex gap-3 text-sm font-bold">
-                  {s.behaviour.length > 0 && <button className="underline" onClick={undoMark}>Undo last</button>}
-                  <button className="underline" onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit buttons'}</button>
-                </div>
-              </div>
-              <p className="mt-1 text-[15px] text-inksoft">Click whenever you notice something. Each click is saved with the time.</p>
-              {editing ? <BehaviourEditor options={options} onSave={async (o) => { await api.saveBehaviourOptions(o); setOptions(o); setEditing(false) }} /> : (
-                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {options.map((o) => {
-                    const n = s.behaviour.filter((b) => b.label === o.label).length
-                    return (
-                      <button key={o.label} onClick={() => mark(o)} className="relative rounded-2xl px-4 py-4 text-left font-bold shadow-sm transition-transform active:scale-[0.97]"
-                        style={{ backgroundColor: o.color, color: textOn(o.color) }}>
-                        {o.label}
-                        {n > 0 && <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2 text-sm text-ink tabular-nums">{n}</span>}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-              {s.behaviour.length > 0 && (
-                <p className="mt-3 text-sm text-inksoft">
-                  Last: {s.behaviour.slice(-3).reverse().map((b) => `${b.label} at ${formatTime(b.at)}`).join(', ')}
-                </p>
-              )}
+              <h2 className="text-xl font-extrabold">Attention</h2>
+              <p className="mt-1 text-[15px] text-inksoft">Show {student.name} how focused they were in this class. You can change it any time before the class ends.</p>
+              <div className="mt-3"><AttentionSlider value={s.attention ?? null} name={student.name} onChange={(v) => patch({ attention: v }, true)} /></div>
             </section>
 
             <section id="cs-awards" className="scroll-mt-28">
@@ -362,7 +339,7 @@ export default function ClassSessionPage() {
               {previous ? (
                 <div className="mt-3 text-[15px]">
                   <p className="font-bold">Last class, {formatDate(previous.date)}</p>
-                  <BehaviourBar marks={previous.behaviour} className="mt-1.5" />
+                  {typeof previous.attention === 'number' ? <AttentionMeter value={previous.attention} className="mt-1.5" /> : <BehaviourBar marks={previous.behaviour} className="mt-1.5" />}
                   {previous.covered && <p className="mt-2"><span className="text-inksoft">Covered:</span> {previous.covered}</p>}
                   {previous.newWords && <p><span className="text-inksoft">New words:</span> {previous.newWords}</p>}
                   {previous.corrections && <p><span className="text-inksoft">Say it better:</span> {previous.corrections}</p>}
@@ -464,8 +441,8 @@ function EndSummary({ session, studentName, studentId, lessonTitle, elapsed, awa
         ))}
       </dl>
       <section>
-        <h3 className="text-lg font-bold">Behaviour</h3>
-        {tally.length === 0 ? <p className="text-inksoft">No behaviour marked.</p> : (
+        <h3 className="text-lg font-bold">{typeof session.attention === 'number' || !tally.length ? 'Attention' : 'Behaviour'}</h3>
+        {typeof session.attention === 'number' ? <AttentionMeter value={session.attention} className="mt-2" /> : tally.length === 0 ? <p className="text-inksoft">Attention not rated.</p> : (
           <>
             <BehaviourBar marks={session.behaviour} className="mt-2" />
             <ul className="mt-3 flex flex-wrap gap-2">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { NoteBody } from '../components/NoteBody'
+import { AttentionMeter } from '../components/Attention'
 import { Crown, MonthStarReveal, TrophyShelf, type StarWin } from '../components/MonthStar'
 import { monthOf, prevMonth } from '../lib/monthStar'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -88,7 +89,7 @@ export function ProgressView() {
   const teacher = data.teacherName || 'your teacher'
   const first = teacher.split(/[\s(]/)[0] || 'your teacher'
   const perf = data.classes
-    ? computePerformance(data.classes.map((c) => ({ date: c.date, attendance: c.attendance, review: c.review ?? null, points: c.points ?? 0, positive: c.positive ?? 0, negative: c.negative ?? 0 })), data.homework, data.exams ?? [])
+    ? computePerformance(data.classes.map((c) => ({ date: c.date, attendance: c.attendance, review: c.review ?? null, points: c.points ?? 0, positive: c.positive ?? 0, negative: c.negative ?? 0, attention: c.attention ?? null })), data.homework, data.exams ?? [])
     : null
   const exams: Exam[] = (data.exams ?? []).map((e, i) => ({ ...e, id: `e${i}`, studentId: '', createdAt: e.date }))
   const awarded = data.categories.filter((c) => (c.count ?? c.points) > 0).sort((a, b) => b.points - a.points)
@@ -160,7 +161,7 @@ export function ProgressView() {
                             {typeof c.minutes === 'number' && <span className="text-inksoft">{c.minutes} min</span>}
                           </span>
                         </span>
-                        {total > 0 ? (
+                        {typeof c.attention === 'number' ? <AttentionMeter value={c.attention} /> : total > 0 ? (
                           <>
                             <div className="flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
                               {c.behaviour.map((b) => <span key={b.label} style={{ width: `${(b.count / total) * 100}%`, backgroundColor: b.color }} />)}

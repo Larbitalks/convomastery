@@ -53,3 +53,14 @@
 .award-float { animation: award-float .9s ease-out forwards }
 .award-spark { animation: award-spark .85s cubic-bezier(.2,.7,.4,1) forwards }
 @media (prefers-reduced-motion: reduce) { .award-bounce, .award-icon, .award-ring, .award-spark { animation: none } .award-spark, .award-ring { display: none } }
+
+/* Attention slider (class page) */
+.attention-range { -webkit-appearance: none; appearance: none; height: 2.75rem; background: transparent; cursor: pointer; }
+.attention-range:focus { outline: none; }
+.attention-range::-webkit-slider-runnable-track { height: 1.25rem; background: transparent; }
+.attention-range::-moz-range-track { height: 1.25rem; background: transparent; }
+.attention-range::-webkit-slider-thumb { -webkit-appearance: none; width: 2.5rem; height: 2.5rem; margin-top: -0.625rem; border-radius: 9999px; background: var(--thumb); border: 4px solid #fff; box-shadow: 0 0 0 2px #3D405B, 0 3px 8px rgba(0,0,0,.25); transition: transform .1s; }
+.attention-range::-moz-range-thumb { width: 2rem; height: 2rem; border-radius: 9999px; background: var(--thumb); border: 4px solid #fff; box-shadow: 0 0 0 2px #3D405B, 0 3px 8px rgba(0,0,0,.25); }
+.attention-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.attention-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px #3D405B, 0 0 0 6px #F2CC8F; }
+.attention-range.unset::-webkit-slider-thumb { opacity: .7; }
