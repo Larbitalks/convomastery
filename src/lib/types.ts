@@ -164,7 +164,8 @@ export interface Student {
 
 export type BehaviourType = 'positive' | 'neutral' | 'negative'
 export interface BehaviourOption { label: string; color: string; type?: BehaviourType }
-export const DEFAULT_BEHAVIOURS: BehaviourOption[] = [
+/** The six buttons used before the attention slider: kept so older clicks still have a type */
+export const OLD_BEHAVIOURS: BehaviourOption[] = [
   { label: 'Active', color: '#46725D', type: 'positive' },
   { label: 'Participating well', color: '#2F7F7A', type: 'positive' },
   { label: 'Quiet', color: '#F2CC8F', type: 'neutral' },
@@ -172,6 +173,11 @@ export const DEFAULT_BEHAVIOURS: BehaviourOption[] = [
   { label: 'Not paying attention', color: '#B42318', type: 'negative' },
   { label: 'Off-task / phone', color: '#8E1C20', type: 'negative' },
 ]
+/** Quick behaviour buttons next to the attention slider */
+export const DEFAULT_BEHAVIOURS: BehaviourOption[] = [OLD_BEHAVIOURS[0], OLD_BEHAVIOURS[2], OLD_BEHAVIOURS[5]]
+/** A teacher who never changed the buttons still has the old six saved: show the new three instead */
+export const currentBehaviours = (saved: BehaviourOption[] | null | undefined) =>
+  !saved?.length || (saved.length === OLD_BEHAVIOURS.length && saved.every((o, i) => o.label === OLD_BEHAVIOURS[i].label)) ? DEFAULT_BEHAVIOURS : saved
 export type Review = 'yes' | 'partly' | 'no'
 
 export type ExamType = 'unit' | 'midterm' | 'final'

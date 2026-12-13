@@ -241,6 +241,32 @@ export default function ClassSessionPage() {
               <h2 className="text-xl font-extrabold">Attention</h2>
               <p className="mt-1 text-[15px] text-inksoft">Show {student.name} how focused they were in this class. You can change it any time before the class ends.</p>
               <div className="mt-3"><AttentionSlider value={s.attention ?? null} name={student.name} onChange={(v) => patch({ attention: v }, true)} /></div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-[15px] font-bold text-inksoft">Quick notes: click when you notice something</h3>
+                <div className="flex gap-3 text-sm font-bold">
+                  {s.behaviour.length > 0 && <button className="underline" onClick={undoMark}>Undo last</button>}
+                  <button className="underline" onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit buttons'}</button>
+                </div>
+              </div>
+              {editing ? <BehaviourEditor options={options} onSave={async (o) => { await api.saveBehaviourOptions(o); setOptions(o); setEditing(false) }} /> : (
+                <div className="mt-2 grid grid-cols-3 gap-3">
+                  {options.map((o) => {
+                    const n = s.behaviour.filter((b) => b.label === o.label).length
+                    return (
+                      <button key={o.label} onClick={() => mark(o)} className="relative rounded-2xl px-4 py-4 text-left font-bold shadow-sm transition-transform active:scale-[0.97]"
+                        style={{ backgroundColor: o.color, color: textOn(o.color) }}>
+                        {o.label}
+                        {n > 0 && <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2 text-sm text-ink tabular-nums">{n}</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              {s.behaviour.length > 0 && (
+                <p className="mt-3 text-sm text-inksoft">
+                  Last: {s.behaviour.slice(-3).reverse().map((b) => `${b.label} at ${formatTime(b.at)}`).join(', ')}
+                </p>
+              )}
             </section>
 
             <section id="cs-awards" className="scroll-mt-28">

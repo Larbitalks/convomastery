@@ -1,4 +1,4 @@
-import { DEFAULT_BEHAVIOURS, type Attendance, type Award, type BehaviourOption, type BehaviourType, type ClassSession, type Homework, type HomeworkState, type HomeworkStatus, type Review, type Exam, type ExamType, EXAM_TYPES } from './types'
+import { OLD_BEHAVIOURS, type Attendance, type Award, type BehaviourOption, type BehaviourType, type ClassSession, type Homework, type HomeworkState, type HomeworkStatus, type Review, type Exam, type ExamType, EXAM_TYPES } from './types'
 
 /** One finished class, reduced to what the score needs */
 export interface ScoreClass {
@@ -43,7 +43,7 @@ export function bandOf(score: number): Band {
 
 /** Type of a behaviour click: saved on the click, else the teacher's button, else the default button, else neutral */
 export function typeOfMark(mark: { label: string; type?: BehaviourType }, options: BehaviourOption[]): BehaviourType {
-  return mark.type ?? options.find((o) => o.label === mark.label)?.type ?? DEFAULT_BEHAVIOURS.find((o) => o.label === mark.label)?.type ?? 'neutral'
+  return mark.type ?? options.find((o) => o.label === mark.label)?.type ?? OLD_BEHAVIOURS.find((o) => o.label === mark.label)?.type ?? 'neutral'
 }
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)

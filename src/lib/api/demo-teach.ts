@@ -1,5 +1,5 @@
 // Demo versions of the teaching, booking and messaging functions.
-import { byLevel, DEFAULT_AWARD_CATEGORIES, DEFAULT_BEHAVIOURS, DEFAULT_EXAM_TOTALS, type Api, type ClassSession, type TeachApi } from '../types'
+import { byLevel, DEFAULT_AWARD_CATEGORIES, currentBehaviours, DEFAULT_BEHAVIOURS, DEFAULT_EXAM_TOTALS, type Api, type ClassSession, type TeachApi } from '../types'
 import { getBlob, putBlob } from '../idb'
 import { toScoreClasses } from '../performance'
 import { crownedIds, withStarBonus } from '../monthStar'
@@ -210,7 +210,7 @@ const demoTeach: TeachApi = {
     save()
   },
   async getBehaviourOptions() {
-    return currentUser()?.behaviourOptions ?? DEFAULT_BEHAVIOURS
+    return currentBehaviours(currentUser()?.behaviourOptions)
   },
   async saveBehaviourOptions(options) {
     requireUser().behaviourOptions = options

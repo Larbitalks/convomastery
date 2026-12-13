@@ -1,6 +1,6 @@
 // Live versions of the teaching, booking and messaging functions (Supabase).
 import type { Award, AwardCategory, Booking, BookingSlot, ClassGroup, Homework, HomeworkStatus, Message, Student, StudentNote, StudentProgress, TeachApi, ClassSession, SessionPatch, Exam, StudentMessage, ClassMove, MonthStar } from '../types'
-import { byLevel, DEFAULT_BEHAVIOURS, DEFAULT_EXAM_TOTALS } from '../types'
+import { byLevel, currentBehaviours, DEFAULT_EXAM_TOTALS } from '../types'
 import { supabase } from './supabase'
 import { cleanAvatar } from '../avatar'
 
@@ -106,7 +106,7 @@ export const supabaseTeach: TeachApi = {
   async getBehaviourOptions() {
     const r = check(await supabase.from('profiles').select('behaviour_options').eq('id', await uid()).maybeSingle()) as Row | null
     const opts = r?.behaviour_options
-    return Array.isArray(opts) && opts.length ? opts : DEFAULT_BEHAVIOURS
+    return currentBehaviours(Array.isArray(opts) ? opts : null)
   },
   async saveBehaviourOptions(options) {
     check(await supabase.from('profiles').update({ behaviour_options: options }).eq('id', await uid()))
