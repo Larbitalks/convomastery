@@ -145,10 +145,17 @@ export interface Journey {
 /** When the student was in which camp. Sorted or not; the latest one before a date counts. */
 export interface CampStay { at: string; camp: Tier }
 
-function campAt(stays: CampStay[], at: string, fallback: Tier): Tier {
-  let camp = stays.length ? stays[0].camp : fallback
-  for (const s of stays) if (s.at <= at) camp = s.camp
-  return camp
+/**
+ * The camp a student was in at a moment. Stays must be sorted by date. Each stay keeps the class name and level from
+ * the day of the move, but the latest stay is the class the student is in now, so it always counts as the current
+ * camp. Otherwise, when the teacher renames a class or changes its level, every new point would go to the old camp
+ * and the student would stand still on the mountain they are shown on.
+ */
+export function campAt(stays: CampStay[], at: string, current: Tier): Tier {
+  if (!stays.length) return current
+  let i = 0
+  for (let k = 0; k < stays.length; k++) if (stays[k].at <= at) i = k
+  return i === stays.length - 1 ? current : stays[i].camp
 }
 
 /**
