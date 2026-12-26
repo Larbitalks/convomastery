@@ -9,6 +9,22 @@ function check<T = any>(res: { data: T | null; error: { message: string } | null
   if (res.error) throw new Error(res.error.message)
   return res.data as T
 }
+/**
+ * Every row of a query, in pages. The database sends at most 1,000 rows per request, so a plain query quietly
+ * drops the rest once a teacher has more awards, classes or homework than that.
+ */
+const PAGE = 1000
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function allRows(build: () => any, keys: string[] = ['id']): Promise<Row[]> {
+  const out: Row[] = []
+  for (let from = 0; ; from += PAGE) {
+    // A fixed order (ending with the row's key) so pages never skip or repeat a row
+    const q = keys.reduce((b, k) => b.order(k), build())
+    const page = check(await q.range(from, from + PAGE - 1)) as Row[]
+    out.push(...page)
+    if (page.length < PAGE) return out
+  }
+}
 const notify = (fn: string, body: object) => { supabase.functions.invoke(fn, { body }).catch(() => {}) }
 
 const toClass = (r: Row): ClassGroup => ({ id: r.id, name: r.name, level: r.level, color: r.color, image: r.image ?? null, createdAt: r.created_at })
@@ -62,9 +78,8 @@ export const supabaseTeach: TeachApi = {
   },
   async deleteClass(id) { check(await supabase.from('classes').delete().eq('id', id)) },
   async listStudents(classId) {
-    let q = supabase.from('students').select('*').eq('owner_id', await uid()).order('name')
-    if (classId) q = q.eq('class_id', classId)
-    return check(await q).map(toStudent)
+    const me = await uid()
+    return (await allRows(() => { const q = supabase.from('students').select('*').eq('owner_id', me).order('name'); return classId ? q.eq('class_id', classId) : q })).map(toStudent)
   },
   async saveStudent({ id, classId, name, notes, level, contact, goals, avatar }) {
     const row: Row = { class_id: classId, name }
@@ -77,15 +92,16 @@ export const supabaseTeach: TeachApi = {
   },
   async deleteStudent(id) { check(await supabase.from('students').delete().eq('id', id)) },
   async listAllAwards() {
-    return check(await supabase.from('awards').select('*').eq('owner_id', await uid()).order('created_at')).map(toAward)
+    const me = await uid()
+    return (await allRows(() => supabase.from('awards').select('*').eq('owner_id', me).order('created_at'))).map(toAward)
   },
   async listAllHomeworkStatus() {
-    return check(await supabase.from('homework_status').select('*').eq('owner_id', await uid())).map(toStatus)
+    const me = await uid()
+    return (await allRows(() => supabase.from('homework_status').select('*').eq('owner_id', me), ['homework_id', 'student_id'])).map(toStatus)
   },
   async listStudentNotes(studentId) {
-    let q = supabase.from('student_notes').select('*').eq('owner_id', await uid()).order('date', { ascending: false }).order('created_at', { ascending: false })
-    if (studentId) q = q.eq('student_id', studentId)
-    return check(await q).map(toNote)
+    const me = await uid()
+    return (await allRows(() => { const q = supabase.from('student_notes').select('*').eq('owner_id', me).order('date', { ascending: false }).order('created_at', { ascending: false }); return studentId ? q.eq('student_id', studentId) : q })).map(toNote)
   },
   async addStudentNote({ studentId, date, body, shared = false }) {
     return toNote(await upsert('student_notes', { student_id: studentId, date, body, shared }))
@@ -121,12 +137,11 @@ export const supabaseTeach: TeachApi = {
     return r ? toSession(r) : null
   },
   async listClassSessions(studentId) {
-    return check(await supabase.from('class_sessions').select('*').eq('student_id', studentId).order('date', { ascending: false }).order('started_at', { ascending: false })).map(toSession)
+    return (await allRows(() => supabase.from('class_sessions').select('*').eq('student_id', studentId).order('date', { ascending: false }).order('started_at', { ascending: false }))).map(toSession)
   },
   async listExams(studentId) {
-    let q = supabase.from('exams').select('*').eq('owner_id', await uid()).order('date', { ascending: false }).order('created_at', { ascending: false })
-    if (studentId) q = q.eq('student_id', studentId)
-    return check(await q).map(toExam)
+    const me = await uid()
+    return (await allRows(() => { const q = supabase.from('exams').select('*').eq('owner_id', me).order('date', { ascending: false }).order('created_at', { ascending: false }); return studentId ? q.eq('student_id', studentId) : q })).map(toExam)
   },
   async saveExam({ id, studentId, type, title, date, score, outOf, feedback }) {
     return toExam(await upsert('exams', { student_id: studentId, type, title, date, score, out_of: outOf, feedback }, id))
@@ -147,12 +162,11 @@ export const supabaseTeach: TeachApi = {
   },
   async removeMonthStar(id) { check(await supabase.from('student_of_month').delete().eq('id', id)) },
   async listClassMoves(studentId) {
-    let q = supabase.from('student_class_moves').select('*').eq('owner_id', await uid()).order('moved_at')
-    if (studentId) q = q.eq('student_id', studentId)
+    const me = await uid()
+    let rows: Row[]
     // Before the database update is run, there is no history yet: the current class is used
-    const res = await q
-    if (res.error) return []
-    return (res.data as Row[]).map((r): ClassMove => ({ studentId: r.student_id, className: r.class_name, classLevel: r.class_level, at: r.moved_at }))
+    try { rows = await allRows(() => { const q = supabase.from('student_class_moves').select('*').eq('owner_id', me).order('moved_at'); return studentId ? q.eq('student_id', studentId) : q }) } catch { return [] }
+    return rows.map((r): ClassMove => ({ studentId: r.student_id, className: r.class_name, classLevel: r.class_level, at: r.moved_at }))
   },
   async getExamTotals() {
     const r = check(await supabase.from('profiles').select('exam_totals').eq('id', await uid()).maybeSingle()) as Row | null
@@ -185,7 +199,8 @@ export const supabaseTeach: TeachApi = {
     notify('notify-student-message', { id })
   },
   async listAllClassSessions() {
-    return check(await supabase.from('class_sessions').select('*').eq('owner_id', await uid())).map(toSession)
+    const me = await uid()
+    return (await allRows(() => supabase.from('class_sessions').select('*').eq('owner_id', me))).map(toSession)
   },
   async updateClassSession(id, patch) {
     check(await supabase.from('class_sessions').update(fromSessionPatch(patch)).eq('id', id))
@@ -212,7 +227,7 @@ export const supabaseTeach: TeachApi = {
   },
   async deleteAwardCategory(id) { check(await supabase.from('award_categories').delete().eq('id', id)) },
   async listAwards(classId) {
-    return check(await supabase.from('awards').select('*').eq('class_id', classId).order('created_at')).map(toAward)
+    return (await allRows(() => supabase.from('awards').select('*').eq('class_id', classId).order('created_at'))).map(toAward)
   },
   async giveAward({ classId, studentId, categoryId, lessonId }) {
     return toAward(check(await supabase.rpc('give_award', { p_class_id: classId, p_student_id: studentId, p_category_id: categoryId, p_lesson_id: lessonId ?? null })))
@@ -220,16 +235,15 @@ export const supabaseTeach: TeachApi = {
   async undoAward(id) { check(await supabase.from('awards').delete().eq('id', id)) },
 
   async listHomework(classId) {
-    let q = supabase.from('homework').select('*').eq('owner_id', await uid()).order('due_date', { ascending: false })
-    if (classId) q = q.eq('class_id', classId)
-    return check(await q).map(toHomework)
+    const me = await uid()
+    return (await allRows(() => { const q = supabase.from('homework').select('*').eq('owner_id', me).order('due_date', { ascending: false }); return classId ? q.eq('class_id', classId) : q })).map(toHomework)
   },
   async saveHomework({ id, classId, studentId, title, instructions, dueDate, lessonId }) {
     return toHomework(await upsert('homework', { class_id: classId, student_id: studentId, title, instructions, due_date: dueDate, lesson_id: lessonId }, id))
   },
   async deleteHomework(id) { check(await supabase.from('homework').delete().eq('id', id)) },
   async listHomeworkStatus(classId) {
-    return check(await supabase.from('homework_status').select('*, homework!inner(class_id)').eq('homework.class_id', classId)).map(toStatus)
+    return (await allRows(() => supabase.from('homework_status').select('*, homework!inner(class_id)').eq('homework.class_id', classId), ['homework_id', 'student_id'])).map(toStatus)
   },
   async setHomeworkStatus({ homeworkId, studentId, status, feedback }) {
     check(await supabase.from('homework_status').upsert({ homework_id: homeworkId, student_id: studentId, status, feedback }, { onConflict: 'homework_id,student_id' }))
