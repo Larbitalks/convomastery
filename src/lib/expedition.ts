@@ -1,7 +1,7 @@
 // Expeditions: each camp has a series of mountains. Award points move a student along the current mountain's trail,
 // past four camps to the summit; then the next mountain begins. Like discoveries, everything is worked out from the
 // awards and class moves already saved, so nothing can be lost or given twice.
-import { chance, type CampStay, type Tier } from './discoveries'
+import { campAt, chance, type CampStay, type Tier } from './discoveries'
 
 export interface Mountain {
   id: string; camp: Tier; name: string; where: string; height: string
@@ -63,12 +63,6 @@ export interface Expedition {
   summits: Summit[]
   lucky: LuckyFind[]
   milestones: MilestoneReached[]
-}
-
-function campAt(stays: CampStay[], at: string, fallback: Tier): Tier {
-  let camp = stays.length ? stays[0].camp : fallback
-  for (const s of stays) if (s.at <= at) camp = s.camp
-  return camp
 }
 
 /** Where a student is on the mountains, from their awards and class moves */
